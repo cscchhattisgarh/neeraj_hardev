@@ -372,10 +372,10 @@
         </div>
 
         <div class="gps-box">
-          <div class="gps-status" id="gpsStatus">📍 Capturing GPS Location...</div>
+          <div class="gps-status" id="gpsStatus">📍 Capturing GPS Location (Optional)...</div>
           <div class="gps-coords">
-            <input type="text" id="latitude" placeholder="Latitude" readonly required>
-            <input type="text" id="longitude" placeholder="Longitude" readonly required>
+            <input type="text" id="latitude" placeholder="Latitude (Optional)" readonly>
+            <input type="text" id="longitude" placeholder="Longitude (Optional)" readonly>
           </div>
         </div>
       </div>
@@ -494,16 +494,6 @@
           ⚠️ इस ग्राम पंचायत के लिए AP और FTTH दोनों "उपलब्ध नहीं (Not Installed)" हैं। अतः सर्वे की आवश्यकता नहीं है।
         </div>
 
-        <!-- DPDP Act 2025 Consent Notice (Unchecked by Default) -->
-        <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:12px 14px;margin:14px 0;font-size:12px;color:#1e293b;">
-          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;margin:0;">
-            <input type="checkbox" id="dpdpConsent" required style="margin-top:3px;width:16px;height:16px;flex-shrink:0;">
-            <span>
-              <strong>सहमति सूचना (DPDP Act 2025 — v1.0):</strong> मैं स्वेच्छा से इस BharatNet फील्ड सर्वे हेतु अपना आवश्यक विवरण, GPS व लाइव फोटो प्रदान करने की सहमति देता/देती हूँ। यह जानकारी केवल सर्वे व निगरानी हेतु उपयोग होगी और उद्देश्य पूरा होने पर हटा दी जाएगी। सहमति वापस लेने या डेटा सुधार/हटाने हेतु निर्धारित CSC राज्य टीम / शिकायत निवारण अधिकारी से संपर्क करें।
-            </span>
-          </label>
-        </div>
-
         <button type="submit" id="submitBtn" class="btn btn-submit hidden">Submit Final Survey Response</button>
       </div>
     </form>
@@ -589,11 +579,14 @@
           status.style.color = "var(--success)";
         },
         error => {
-          status.innerHTML = "⚠️ Location Permission Required. Please enable GPS.";
-          status.style.color = "var(--error)";
+          status.innerHTML = "⚠️ GPS Location Not Available (Proceeding without GPS)";
+          status.style.color = "#d97706";
         },
         { enableHighAccuracy: true, timeout: 10000 }
       );
+    } else {
+      status.innerHTML = "⚠️ GPS Not Supported by Browser (Proceeding without GPS)";
+      status.style.color = "#d97706";
     }
   }
 
@@ -789,7 +782,6 @@
       document.getElementById("mobileNumber").value = data.vleMobile || "";
       vleMappings = data.mappings || [];
 
-      // यदि पेज लोड पर masterData किसी कारण से खाली रह गया हो तो दोबारा लोड करें
       if (!masterData || masterData.length === 0) {
         const mRes = await fetch(API_URL + "?action=getMasters");
         masterData = await mRes.json();
@@ -817,7 +809,6 @@
       opt.value = d; opt.textContent = d;
       select.appendChild(opt);
     });
-    // यदि केवल 1 ही जिला मैप है तो अपने-आप सेलेक्ट करें
     if (districts.length === 1) {
       select.value = districts[0];
       onDistrictChange();
@@ -985,12 +976,6 @@
       return; 
     }
 
-    if (!document.getElementById("latitude").value) {
-      alert("❌ कृपया आगे बढ़ने के लिए GPS/लोकेशन की अनुमति दें!");
-      captureGPS(); 
-      return;
-    }
-
     const surveyItems = [
       { id: "gpon_inst", label: "GPON Equipment" },
       { id: "ap_pole", label: "Access Point Pole" },
@@ -1027,6 +1012,9 @@
     const selectedBlock = document.getElementById("blockSelect").value;
     const selectedGp = document.getElementById("gpSelect").value;
 
+    const latVal = document.getElementById("latitude").value.trim() || "Not Available";
+    const lngVal = document.getElementById("longitude").value.trim() || "Not Available";
+
     const payload = {
       surveyorDistrict: selectedDistrict,
       surveyorBlock: selectedBlock,
@@ -1035,8 +1023,8 @@
       vleName: document.getElementById("vleName").value,
       mobileNumber: mobVal,
       emailId: document.getElementById("emailId").value,
-      latitude: document.getElementById("latitude").value,
-      longitude: document.getElementById("longitude").value,
+      latitude: latVal,
+      longitude: lngVal,
 
       districtName: selectedDistrict,
       districtCode: getVal(selectedGPData, "DISTRICT CODE"),
