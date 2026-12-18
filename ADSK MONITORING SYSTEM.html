@@ -41,7 +41,7 @@
     <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded uppercase">CSC SPV Chhattisgarh</span>
+          <span class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded uppercase">Chhattisgarh State Operations</span>
           <span id="liveBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
             <span id="liveDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
             <span id="liveBadgeText">Auto-Sync Active (5 Min)</span>
@@ -545,6 +545,13 @@
     const IDB_NAME = 'ADSK_FAST_DB';
     const IDB_STORE = 'cacheStore';
     const AUTO_SYNC_MS = 5 * 60 * 1000;
+    const LOCKED_DM_DISTRICT = (() => {
+      try {
+        const hp = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+        const sp = new URLSearchParams(window.location.search);
+        return String(hp.get('dmDistrict') || sp.get('dmDistrict') || '').trim();
+      } catch (e) { return ''; }
+    })();
 
     let rawData = [];
     let filteredData = [];
@@ -741,6 +748,14 @@
       const mous = [...new Set(rawData.map(r => r.mouStatus).filter(Boolean))].sort();
 
       fillSelect('filterDistrict', districts, 'All Districts (State)');
+      if (LOCKED_DM_DISTRICT) {
+        const normD = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const targetD = normD(LOCKED_DM_DISTRICT);
+        const distEl = document.getElementById('filterDistrict');
+        const matchedOpt = Array.from(distEl.options).find(o => o.value !== 'ALL' && normD(o.value) === targetD);
+        if (matchedOpt) distEl.value = matchedOpt.value;
+        distEl.disabled = true;
+      }
       fillSelect('filterPhase', phases, 'All Phases');
       fillSelect('filterMou', mous, 'All MoU Status');
 
@@ -771,8 +786,17 @@
       populateDropdowns();
 
       document.getElementById('filterDistrict').value = prevDist;
+      if (LOCKED_DM_DISTRICT) {
+        const normD = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const targetD = normD(LOCKED_DM_DISTRICT);
+        const distEl = document.getElementById('filterDistrict');
+        const matchedOpt = Array.from(distEl.options).find(o => o.value !== 'ALL' && normD(o.value) === targetD);
+        if (matchedOpt) distEl.value = matchedOpt.value;
+        distEl.disabled = true;
+      }
+      const activeDistVal = document.getElementById('filterDistrict').value;
       const blocks = [...new Set(
-        rawData.filter(r => prevDist === 'ALL' || r.district === prevDist).map(r => r.block).filter(Boolean)
+        rawData.filter(r => activeDistVal === 'ALL' || r.district === activeDistVal).map(r => r.block).filter(Boolean)
       )].sort((a, b) => a.localeCompare(b));
       fillSelect('filterBlock', blocks, 'All Blocks');
 
